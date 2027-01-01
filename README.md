@@ -7,6 +7,14 @@ A browser-based 2D space exploration prototype written in TypeScript, rendered u
 <img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/a55187f2-79a5-43a2-a0c9-db2d13193118" />
 
 
+## Autonomous AI development
+
+**GravityZero was originally built autonomously by a locally hosted AI coding agent.** The project is part of an experiment in autonomous software engineering, exploring how local large language models can transform a high-level game concept into a playable browser-based prototype.
+
+The AI was responsible for the initial game design, software architecture and implementation, rather than simply assisting with individual code snippets. The objective is to evaluate the creative and technical capabilities of locally running AI agents, including their ability to develop complex interactive applications from natural-language instructions.
+
+The original autonomous build is being refined through subsequent debugging and maintenance, including browser-rendering fixes. This repository documents both the capabilities and current limitations of autonomous AI-driven game development.
+
 ## Getting started
 
 Install the locked dependencies from the repository directory and start the development server:
