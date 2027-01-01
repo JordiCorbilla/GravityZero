@@ -308,11 +308,17 @@ function updateEnemies(w: World, dt: number): void {
       }
     }
 
-    // Enemy collision with player (ramming)
-    if (dToPlayer < 20 && w.phase === 'play') {
+    // Enemy collision with player (ramming) — once per approach
+    if (dToPlayer < 20 && w.phase === 'play' && e.cooldown <= 0) {
       damage(w, 10);
       e.hp -= 5;
+      e.cooldown = 2.0;
+      // Bounce enemy away from player
+      const awayAngle = Math.atan2(e.y - w.y, e.x - w.x);
+      e.vx = Math.cos(awayAngle) * ENEMY_CHASE_SPEED;
+      e.vy = Math.sin(awayAngle) * ENEMY_CHASE_SPEED;
     }
+    if (e.cooldown > 0) e.cooldown -= dt;
   }
 
   // Remove dead enemies and create salvage

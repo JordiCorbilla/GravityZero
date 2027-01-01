@@ -169,10 +169,10 @@ export function createWorld(seed: number): World {
 
   const bodies: Body[] = [];
 
-  // Central star
-  bodies.push({ x: 0, y: 0, r: 80, mu: 50000, kind: 'star' });
+  // Central star placed far from station so clearance > 85
+  bodies.push({ x: 3000, y: 0, r: 80, mu: 50000, kind: 'star' });
 
-  // Planets from generator
+  // Planets from generator — ensure minimum distance for station clearance
   for (let i = 0; i < planetsData.length; i++) {
     const p = planetsData[i];
     let px: number, py: number, pr: number;
@@ -186,8 +186,17 @@ export function createWorld(seed: number): World {
       py = pos.y;
     }
     pr = p.radius ?? (30 + rng() * 40);
-    const mu = 2000 + rng() * 8000;
 
+    // Ensure clearance from station > 85
+    const distFromStation = Math.hypot(px, py);
+    if (distFromStation - pr <= 85) {
+      const pushDist = pr + 200;
+      const angle = Math.atan2(py, px);
+      px = Math.cos(angle) * pushDist;
+      py = Math.sin(angle) * pushDist;
+    }
+
+    const mu = 2000 + rng() * 8000;
     bodies.push({ x: px, y: py, r: pr, mu, kind: 'planet' });
 
     // At least one moon with parent and orbit info (on first planet)
@@ -213,6 +222,8 @@ export function createWorld(seed: number): World {
       const moonAngle = rng() * Math.PI * 2;
       const mx = bodies[i].x + Math.cos(moonAngle) * moonOrbitR;
       const my = bodies[i].y + Math.sin(moonAngle) * moonOrbitR;
+      // Ensure moon clearance from station > 85
+      if (Math.hypot(mx, my) - bodies[i].r <= 85) continue;
       bodies.push({
         x: mx, y: my, r: 8 + rng() * 6, mu: 100 + rng() * 200, kind: 'moon',
         parent: i,

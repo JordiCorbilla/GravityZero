@@ -1,8 +1,6 @@
 import { World } from './model';
 import { objective } from './economy';
 
-type Screen = 'menu' | 'play' | 'paused' | 'inventory' | 'map' | 'journal' | 'settings' | 'lost' | 'won' | 'dock';
-
 const CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 .gz-root{position:fixed;inset:0;font-family:'Segoe UI',system-ui,sans-serif;color:#c8dce8;overflow:hidden;z-index:1;pointer-events:none}
@@ -64,7 +62,6 @@ export function createUI(
   injectCSS();
 
   let currentScreen = '';
-  let lastDocked = false;
   let hudEl: HTMLElement | null = null;
   let msgEl: HTMLElement | null = null;
   let objEl: HTMLElement | null = null;
@@ -75,7 +72,6 @@ export function createUI(
   container.className = 'gz-root';
   root.appendChild(container);
 
-  // Screens
   const screens: Record<string, HTMLElement> = {};
 
   function makeScreen(id: string): HTMLElement {
@@ -364,7 +360,6 @@ export function createUI(
       panel.appendChild(stat);
       hudEl.appendChild(panel);
     }
-    // Credits & level
     const infoPanel = document.createElement('div');
     infoPanel.className = 'gz-hud-panel';
     infoPanel.innerHTML = `<div class="gz-label">CREDITS</div><div class="gz-stat">${Math.floor(w.credits)}</div><div class="gz-label" style="margin-top:4px">LEVEL</div><div class="gz-stat">${w.level}</div>`;
@@ -373,7 +368,6 @@ export function createUI(
 
   function updateHUDLive(w: World): void {
     if (!hudEl) return;
-    const panels = hudEl.querySelectorAll('.gz-hud-panel');
     const bars = hudEl.querySelectorAll('.gz-bar');
     const stats = hudEl.querySelectorAll('.gz-stat');
     const vals = [w.hull, w.shield, w.fuel, w.energy];
@@ -441,7 +435,6 @@ export function createUI(
       dot.title = 'Pirate';
       el.appendChild(dot);
     }
-    // Station
     const sd = document.createElement('div');
     sd.className = 'gz-map-dot';
     sd.style.left = ((w.station.x + range) / (range * 2)) * 100 + '%';
@@ -451,7 +444,6 @@ export function createUI(
     sd.style.height = '10px';
     sd.title = 'Station';
     el.appendChild(sd);
-    // Player
     const pd = document.createElement('div');
     pd.className = 'gz-map-dot';
     pd.style.left = ((w.x + range) / (range * 2)) * 100 + '%';
@@ -500,14 +492,12 @@ export function createUI(
 
   checkSave();
 
-  // Show menu screen immediately so #new-game is visible before first sync call
   showScreen('menu');
   currentScreen = 'menu';
 
   const sync = (screen: string): void => {
     const w = get();
 
-    // Auto-detect dock screen
     if (w.docked && screen === 'play') {
       currentScreen = 'dock';
     } else if (!w.docked && screen === 'dock') {
@@ -517,9 +507,11 @@ export function createUI(
     if (screen !== currentScreen) {
       currentScreen = screen;
       showScreen(screen);
+      if (currentScreen === 'play' || currentScreen === 'dock') {
+        buildHUD(w);
+      }
     }
 
-    // Update message
     if (msgEl) {
       if (w.message && w.time - w.messageTime < 4) {
         msgEl.style.display = 'block';
@@ -529,39 +521,32 @@ export function createUI(
       }
     }
 
-    // Update objective
     if (objEl && currentScreen === 'play') {
       objEl.textContent = objective(w);
     }
 
-    // Live HUD updates
     if (currentScreen === 'play' || currentScreen === 'dock') {
       updateHUDLive(w);
     }
 
-    // Dock stats live
     if (currentScreen === 'dock') {
       updateDockStats(w);
       const dm = document.getElementById('dock-msg');
       if (dm) dm.textContent = w.message;
     }
 
-    // Inventory live
     if (currentScreen === 'inventory') {
       updateCargoList(w);
     }
 
-    // Map live
     if (currentScreen === 'map') {
       updateMap(w);
     }
 
-    // Journal live
     if (currentScreen === 'journal') {
       updateJournal(w);
     }
 
-    // Lost/Won messages
     if (currentScreen === 'lost') {
       const lm = document.getElementById('lost-msg');
       if (lm) lm.textContent = w.message || 'Your ship was destroyed in combat.';
@@ -571,7 +556,6 @@ export function createUI(
       if (wm2) wm2.textContent = w.message || 'You completed the mission and escaped!';
     }
 
-    // Check save on menu
     if (currentScreen === 'menu') {
       checkSave();
     }
