@@ -6,7 +6,7 @@ const SALVAGE_RANGE = 60;
 const CARGO_CAPACITY = 20;
 
 const ORE_PRICES: Record<string, number> = {
-  iron: 10,
+  iron: 20,
   titanium: 18,
   crystal: 25,
   fuel: 8,

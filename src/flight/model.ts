@@ -118,12 +118,13 @@ function safePosition(
 }
 
 export function createWorld(seed: number): World {
-  UniverseGenerator.setSeed(seed);
+  const gen = new UniverseGenerator();
+  gen.setSeed(seed);
   const rng = mulberry32(seed);
 
-  const asteroidsData = UniverseGenerator.generateAsteroids(30);
-  const planetsData = UniverseGenerator.generatePlanets(3);
-  const enemiesData = UniverseGenerator.generateEnemyShips(4);
+  const asteroidsData = gen.generateAsteroids(30);
+  const planetsData = gen.generatePlanets(3);
+  const enemiesData = gen.generateEnemyShips(4);
 
   const rocks: Rock[] = [];
   const oreTypes = ['iron', 'titanium', 'crystal', 'fuel', 'rare'];
