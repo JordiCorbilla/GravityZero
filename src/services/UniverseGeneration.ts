@@ -1,5 +1,6 @@
-import { Entity } from '../engine/Game';
-import { Vector2Math, Vector2 } from '../math/Vector2';
+import type { Entity } from '../engine/Game';
+import type { Vector2 } from '../math/Vector2';
+import { Asteroid } from '../entities/Asteroid';
 
 export interface UniverseConfig {
   starCount?: number;
@@ -17,7 +18,7 @@ export interface CelestialBody {
 }
 
 export class UniverseGenerator {
-  private randomSeed: number = Date.now();
+  private randomSeed: number = Date.now() >>> 0;
   
   constructor(private config?: Partial<UniverseConfig>) {}
   
@@ -26,7 +27,7 @@ export class UniverseGenerator {
   }
   
   public setSeed(seed: number): void {
-    this.randomSeed = seed;
+    this.randomSeed = seed >>> 0;
   }
   
   public generateStars(count: number = 100): Entity[] {
@@ -34,9 +35,9 @@ export class UniverseGenerator {
     
     for (let i = 0; i < count; i++) {
       const radius = Math.pow(
-        ((this.randomSeed + i * 137) % 4096 - 2048) / 2,
+        ((this.randomSeed + i * 137) % 4096) / 4096,
         0.5
-      ) * 3;
+      ) * 2 + 1;
       
       stars.push({
         position: { 
@@ -45,7 +46,7 @@ export class UniverseGenerator {
         },
         radius,
         isRenderable: true,
-        draw: (ctx) => drawStar(ctx, stars[i]?.position || { x: 0, y: 0 }),
+        draw: (ctx) => drawStar(ctx, stars[i].position!, radius),
       });
     }
     
@@ -56,66 +57,34 @@ export class UniverseGenerator {
     const planets: Entity[] = [];
     
     for (let i = 0; i < count; i++) {
-      const distance = Math.pow(
-        ((this.randomSeed + i * 234) % 5000 - 2500),
-        1.5
-      ) / 100 + 600;
-      
-      const angle = (i / count) * Math.PI * 2;
-      
+      const distance = 520 + ((this.randomSeed + i * 234) % 850);
+      const angle = (i / count) * Math.PI * 2 + 0.4;
+      const position = {
+        x: starPosition.x + Math.cos(angle) * distance,
+        y: starPosition.y + Math.sin(angle) * distance,
+      };
+      const radius = 85 + ((this.randomSeed + i * 131) % 75);
       planets.push({
-        position: { 
-          x: starPosition.x + Math.cos(angle) * distance,
-          y: starPosition.y + Math.sin(angle) * distance,
-        },
-        radius: distance * 0.05,
-        isRenderable: true,
-        draw: (ctx) => drawPlanet(ctx, { x: this.getPlanetX(i), y: this.getPlanetY(i) }),
+        position, radius, isRenderable: true,
+        draw: (ctx) => drawPlanet(ctx, position, radius),
       });
     }
-    
     return planets;
   }
-  
-  private getPlanetX(index: number): number {
-    const distance = Math.pow(
-      ((this.randomSeed + index * 234) % 5000 - 2500),
-      1.5
-    ) / 100 + 600;
-    const angle = (index / 2) * Math.PI * 2;
-    return this.randomSeed + Math.cos(angle) * distance;
-  }
-  
-  private getPlanetY(index: number): number {
-    const distance = Math.pow(
-      ((this.randomSeed + index * 234) % 5000 - 2500),
-      1.5
-    ) / 100 + 600;
-    const angle = (index / 2) * Math.PI * 2;
-    return Math.sin(angle) * distance;
-  }
-  
+
   public generateAsteroids(count: number = 30): Entity[] {
     const asteroids: Entity[] = [];
-    
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + this.randomSeed % Math.PI;
-      const distOffset = ((this.randomSeed + i * 311) % 400 - 200);
-      
-      asteroids.push({
-        position: { 
-          x: Math.cos(angle) * (600 + distOffset),
-          y: Math.sin(angle) * (600 + distOffset),
-        },
-        radius: Math.pow(((this.randomSeed + i * 123) % 50 - 25), 0.5) + 10,
-        isRenderable: true,
-        draw: (ctx) => drawAsteroid(ctx, asteroids[i]?.position || { x: 0, y: 0 }),
-      });
+      const distance = 600 + ((this.randomSeed + i * 311) % 400 - 200);
+      asteroids.push(new Asteroid(
+        { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance },
+        12 + ((this.randomSeed + i * 123) % 40)
+      ));
     }
-    
     return asteroids;
   }
-  
+
   public generateEnemyShips(count: number = 3): Entity[] {
     const ships: Entity[] = [];
     
@@ -130,7 +99,7 @@ export class UniverseGenerator {
         },
         radius: ((this.randomSeed + i * 789) % 30 - 15) + 30,
         isRenderable: true,
-        draw: (ctx) => drawEnemyShip(ctx, ships[i]?.position || { x: 0, y: 0 }),
+        draw: (ctx) => drawEnemyShip(ctx, ships[i].position!, ships[i].radius!),
       });
     }
     
@@ -138,54 +107,32 @@ export class UniverseGenerator {
   }
   
   public generateUniverse(): Entity[] {
-    const starField = this.generateStars(100);
-    const planets = this.generatePlanets();
-    const asteroids = this.generateAsteroids();
-    const enemies = this.generateEnemyShips();
+    const starField = this.generateStars(this.config?.starCount ?? 100);
+    const planets = this.generatePlanets(this.config?.planetCount ?? 2);
+    const asteroids = this.generateAsteroids(this.config?.asteroidCount ?? 30);
+    const enemies = this.generateEnemyShips(this.config?.enemyShipCount ?? 3);
     
     return [...starField, ...planets, ...asteroids, ...enemies];
   }
 }
 
-function drawStar(ctx: CanvasRenderingContext2D, position: Vector2): void {
-  const radius = Math.min(400, Math.max(100, 300));
-  
+function drawStar(ctx: CanvasRenderingContext2D, position: Vector2, radius: number): void {
   ctx.save();
-  ctx.translate(position.x, position.y);
-  
-  // Hot inner star
-  const grad = ctx.createRadialGradient(0, 0, 0.3, 0, 0, 1.2);
-  grad.addColorStop(0, '#ffffaa');
-  grad.addColorStop(0.3, '#ffcc00');
-  grad.addColorStop(0.7, '#ff8800');
-  grad.addColorStop(1, 'transparent');
-  
-  ctx.fillStyle = grad;
+  ctx.fillStyle = '#dbeafe';
+  ctx.globalAlpha = 0.55;
   ctx.beginPath();
-  ctx.arc(0, 0, radius * 1.2, 0, Math.PI * 2);
+  ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
   ctx.fill();
-
-  // Corona glow
-  const coronaGrad = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 2);
-  coronaGrad.addColorStop(0, 'rgba(255, 150, 50, 0.3)');
-  coronaGrad.addColorStop(1, 'transparent');
-  
-  ctx.fillStyle = coronaGrad;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 1.5, 0, Math.PI * 2);
-  ctx.fill();
-
   ctx.restore();
 }
 
-function drawPlanet(ctx: CanvasRenderingContext2D, position: Vector2): void {
-  const radius = Math.min(300, Math.max(80, Math.abs(position.y)));
+function drawPlanet(ctx: CanvasRenderingContext2D, position: Vector2, radius: number): void {
   
   ctx.save();
   ctx.translate(position.x, position.y);
   
   // Planet atmosphere glow
-  const grad = ctx.createRadialGradient(0, 0, 0.7, 0, 0, 1.5);
+  const grad = ctx.createRadialGradient(0, 0, radius * 0.8, 0, 0, radius * 1.5);
   grad.addColorStop(0, 'rgba(100, 140, 200, 0.3)');
   grad.addColorStop(1, 'transparent');
   
@@ -217,7 +164,7 @@ function drawPlanet(ctx: CanvasRenderingContext2D, position: Vector2): void {
   // Surface details
   ctx.strokeStyle = 'rgba(100, 120, 140, 0.3)';
   for (let j = 0; j < 5; j++) {
-    const angle = Math.random() * Math.PI * 2;
+    const angle = j * 2.4;
     ctx.beginPath();
     ctx.arc(Math.cos(angle) * radius * 0.6, Math.sin(angle) * radius * 0.6, 3, 0, Math.PI * 2);
     ctx.fill();
@@ -226,50 +173,7 @@ function drawPlanet(ctx: CanvasRenderingContext2D, position: Vector2): void {
   ctx.restore();
 }
 
-function drawAsteroid(ctx: CanvasRenderingContext2D, position: Vector2): void {
-  const radius = Math.min(60, Math.max(15, Math.abs(position.y)));
-  
-  const points: Vector2[] = [];
-  const segments = 12;
-  
-  for (let i = 0; i <= segments; i++) {
-    const angle = (Math.PI * 2 * i) / segments + Math.random() * Math.PI;
-    const rScale = Math.random();
-    points.push({
-      x: position.x + Math.cos(angle) * radius * rScale,
-      y: position.y + Math.sin(angle) * radius * rScale,
-    });
-  }
-  
-  ctx.save();
-  ctx.fillStyle = '#5a6b7a';
-  ctx.strokeStyle = '#3a4b5a';
-  ctx.lineWidth = 1;
-  
-  ctx.beginPath();
-  ctx.moveTo(points[0].x - position.x, points[0].y - position.y);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x - position.x, points[i].y - position.y);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Mining highlight ring
-  const grad = ctx.createRadialGradient(position.x, position.y, 0, position.x, position.y, radius * 1.1);
-  grad.addColorStop(0, 'rgba(255, 200, 100, 0.2)');
-  grad.addColorStop(1, 'transparent');
-  
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(position.x, position.y, radius * 1.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawEnemyShip(ctx: CanvasRenderingContext2D, position: Vector2): void {
-  const radius = Math.min(50, Math.max(30, Math.abs(position.y)));
+function drawEnemyShip(ctx: CanvasRenderingContext2D, position: Vector2, radius: number): void {
   
   ctx.save();
   ctx.translate(position.x, position.y);

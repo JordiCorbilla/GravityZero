@@ -1,20 +1,21 @@
 import { Vector2Math, Vector2 } from '../math/Vector2';
-import { Entity } from './Player';
+import { Entity } from './Entity';
+import type { Ship } from './Ship';
 
-export class Projectile extends Entity implements Vector2 {
+export class Projectile extends Entity {
   public life: number;
   public maxLife: number;
   public damage: number;
   public isExplosive: boolean = false;
-  private radius: number = 10;
+  private velocity: Vector2;
 
   constructor(
     position: Vector2,
     velocity?: Vector2,
-    owner?: Player | Ship,
+    owner?: Ship,
     config?: Partial<ProjectileConfig>
   ) {
-    super(position);
+    super(position, config?.radius ?? 10);
     
     this.velocity = velocity ?? Vector2Math.multiply({ x: (Math.random() - 0.5) * 500, y: (Math.random() - 0.5) * 500 }, 10);
     this.life = config?.life ?? 2;
@@ -23,11 +24,9 @@ export class Projectile extends Entity implements Vector2 {
     this.isExplosive = config?.isExplosive ?? false;
     this.radius = config?.radius ?? 10;
     
-    if (owner) {
-      // Calculate angle from shooter to projectile position
-      const dx = position.x - owner.position.x;
-      const dy = position.y - owner.position.y;
-      this.velocity.y -= Vector2Math.normalize({ x: dx, y: dy }) * config?.baseSpeed ?? 800;
+    if (owner && !velocity) {
+      const direction = Vector2Math.normalize(Vector2Math.subtract(position, owner.position));
+      this.velocity = Vector2Math.multiply(direction, config?.baseSpeed ?? 800);
     }
   }
 
@@ -43,11 +42,12 @@ export class Projectile extends Entity implements Vector2 {
     this.velocity.x *= 0.995;
     this.velocity.y *= 0.995;
 
-    this.position.x += this.velocity.x * dt * 60;
-    this.position.y -= this.velocity.y * dt * 60; // Flip for canvas coords
+    this.position.x += this.velocity.x * dt;
+    this.position.y += this.velocity.y * dt;
   }
 
   public draw(ctx: CanvasRenderingContext2D): void {
+    if (this.isDead) return;
     ctx.save();
     
     // Glow effect
@@ -79,31 +79,13 @@ export class Projectile extends Entity implements Vector2 {
     ctx.strokeStyle = '#4466aa';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    const trailLength = 3;
-    for (let i = 1; i <= trailLength; i++) {
-      const t = this.life / this.maxLife;
-      const trailX = this.position.x - this.velocity.x * i * dt * 60;
-      const trailY = this.position.y + this.velocity.y * i * dt * 60;
-      ctx.moveTo(trailX, trailY);
-    }
+    ctx.moveTo(this.position.x, this.position.y);
+    ctx.lineTo(this.position.x - this.velocity.x * 0.025, this.position.y - this.velocity.y * 0.025);
     ctx.stroke();
 
     ctx.restore();
   }
 
-  public destroy(): void {
-    // Mark for removal from entity list
-  }
-
-  private get velocity(): Vector2 {
-    return this._velocity || { x: 0, y: 0 };
-  }
-
-  private set _velocity(v: Vector2 | undefined) {
-    if (v) {
-      Object.assign(this, v);
-    }
-  }
 }
 
 export interface ProjectileConfig {

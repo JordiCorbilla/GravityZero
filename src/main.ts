@@ -1,26 +1,14 @@
-import { Game } from './engine/Game';
+import { createGameInstance } from './services/Bootstrapper';
 
-const main = async () => {
-  const game = new Game({
-    width: window.innerWidth ?? 1280,
-    height: window.innerHeight ?? 720,
-    title: 'GRAVITY ZERO',
-    saveKey: 'gravity-zero-save',
-  });
-
-  await game.init();
-
-  // Append canvas to DOM and ensure it's visible
-  if (game.getCanvas()) {
-    document.body.innerHTML = '';
-    document.body.appendChild(game.getCanvas());
-    document.body.style.margin = '0';
-    document.body.style.overflow = 'hidden';
-    document.body.style.background = '#000';
-  }
-
-  // Start the game loop
+async function main(): Promise<void> {
+  const game = await createGameInstance();
+  window.addEventListener('resize', () => game.resize(window.innerWidth, window.innerHeight));
   game.start();
-};
+  document.getElementById('startup-status')?.remove();
+}
 
-main();
+main().catch(error => {
+  console.error('GravityZero startup failed:', error);
+  const status = document.getElementById('startup-status');
+  if (status) status.textContent = 'GravityZero could not start. See the browser console for details.';
+});

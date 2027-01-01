@@ -1,17 +1,17 @@
 import { Vector2Math, Vector2 } from '../math/Vector2';
-import { Entity } from './Player';
+import { Entity } from './Entity';
 
-export class Ship extends Entity implements Vector2 {
+export class Ship extends Entity {
   private velocity: Vector2 = { x: 0, y: 0 };
-  private isDead: boolean = false;
+  private angularVelocity = 0;
+  public hasThrust = false;
   private rotation: number = 0;
 
   constructor(
     position: Vector2,
     radius?: number
   ) {
-    super(position);
-    this.radius = radius ?? 30;
+    super(position, radius ?? 30);
   }
 
   public setVelocity(x: number, y: number): void {
@@ -31,32 +31,35 @@ export class Ship extends Entity implements Vector2 {
   }
 
   public addAngularVelocity(angularVel: number): void {
-    if (this.angularVelocity) {
-      this.velocity.y -= angularVel * this.radius * dt;
-    }
+    this.angularVelocity += angularVel;
   }
 
-  private applyForce(force: Vector2, dt: number): void {
-    // Mass approximation based on ship type
-    const mass = this.radius * 10;
-    const acceleration = Vector2Math.divide({ x: force.x / mass, y: force.y / mass });
-    
+  public applyForce(force: Vector2, dt: number): void {
+    const acceleration = Vector2Math.multiply(force, 1 / (this.radius * 10));
     this.velocity.x += acceleration.x * dt;
     this.velocity.y += acceleration.y * dt;
   }
 
-  private drawShip(ctx: CanvasRenderingContext2D): void {
+  public update(dt: number): void {
+    this.position.x += this.velocity.x * dt;
+    this.position.y += this.velocity.y * dt;
+    this.rotation += this.angularVelocity * dt;
+  }
+
+  public draw(ctx: CanvasRenderingContext2D): void {
+    if (this.isDead) return;
     const pos = this.position;
     const angle = this.rotation;
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
 
     ctx.save();
     ctx.translate(pos.x, pos.y);
     ctx.rotate(angle);
 
     // Main body - detailed silhouette
-    ctx.fillStyle = '#3a4958';
+    const hull = ctx.createLinearGradient(-this.radius, -this.radius, this.radius, this.radius);
+    hull.addColorStop(0, '#91a8bb');
+    hull.addColorStop(1, '#2d3748');
+    ctx.fillStyle = hull;
     ctx.beginPath();
     
     // Complex shape for spaceship silhouette
@@ -79,9 +82,12 @@ export class Ship extends Entity implements Vector2 {
     }
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#8ba9c7';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
     // Cockpit
-    ctx.fillStyle = '#2d3748';
+    ctx.fillStyle = '#3a7aca';
     ctx.beginPath();
     ctx.arc(0, 0, this.radius * 0.15, 0, Math.PI * 2);
     ctx.fill();

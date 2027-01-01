@@ -1,3 +1,5 @@
+import type { Vector2 } from '../math/Vector2';
+
 export interface Particle {
   position: Vector2;
   velocity: Vector2;
@@ -12,7 +14,6 @@ export type ParticleType = 'spark' | 'smoke' | 'explosion' | 'engine_exhaust' | 
 
 export class ParticleSystem {
   private particles: Map<string, Particle[]> = new Map();
-  private particlePool: Record<ParticleType, Array<{ position: Vector2; velocity: Vector2 }>> = {};
 
   public init(): void {
     // Pre-allocate particle pools for performance
@@ -43,7 +44,7 @@ export class ParticleSystem {
       position: { ...position },
       velocity: { ...vel },
       life: lifeVal,
-      maxLife: 1,
+      maxLife: lifeVal,
       size,
       color: col,
       type,
@@ -60,8 +61,8 @@ export class ParticleSystem {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         
-        p.position.x += p.velocity.x * dt * 60;
-        p.position.y += p.velocity.y * dt * 60;
+        p.position.x += p.velocity.x * dt;
+        p.position.y += p.velocity.y * dt;
         
         if (type !== 'starfield') {
           p.life -= dt;
@@ -127,11 +128,11 @@ export class ParticleSystem {
   }
 
   public spawnSpark(position: Vector2): void {
-    this.spawn(position, 'spark', null, 0.3);
+    this.spawn(position, 'spark', undefined, 0.3);
   }
 
   public spawnSmoke(position: Vector2): void {
-    this.spawn(position, 'smoke', null, 1.5);
+    this.spawn(position, 'smoke', undefined, 1.5);
   }
 
   public spawnStarfield(count: number = 10): void {

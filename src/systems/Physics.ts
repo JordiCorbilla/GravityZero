@@ -7,6 +7,7 @@ export interface PhysicsConfig {
 
 export class PhysicsEngine {
   private config: PhysicsConfig;
+  private accumulator = 0;
   private gravityConstant: number = 6.674e-10; // Scaled for game units
 
   constructor(config?: Partial<PhysicsConfig>) {
@@ -18,9 +19,11 @@ export class PhysicsEngine {
   }
 
   public step(dt: number): void {
-    const steps = Math.ceil(dt / this.config.fixedTimeStep);
-    for (let i = 0; i < steps; i++) {
+    if (!Number.isFinite(dt) || dt <= 0 || this.config.fixedTimeStep <= 0) return;
+    this.accumulator += Math.min(dt, 0.05);
+    while (this.accumulator >= this.config.fixedTimeStep) {
       this.stepFixed(this.config.fixedTimeStep);
+      this.accumulator -= this.config.fixedTimeStep;
     }
   }
 
@@ -61,7 +64,7 @@ export class PhysicsEngine {
   }
 
   public escapeVelocity(distance: number, centralMass: number): number {
-    return Math.sqrt(2 * this.calculateOrbitalVelocity(distance, centralMass).x * 2);
+    return Math.SQRT2 * this.calculateOrbitalVelocity(distance, centralMass).x;
   }
 }
 

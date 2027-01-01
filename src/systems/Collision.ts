@@ -1,4 +1,4 @@
-import { Vector2 } from './Physics';
+import { Vector2 } from '../math/Vector2';
 
 interface Entity {
   position: Vector2;
@@ -46,7 +46,7 @@ export class CollisionSystem {
 
     const r1 = entity1.radius ?? 10;
     const r2 = entity2.radius ?? 10;
-    const overlap = (r1 + r2 - distance) / 2;
+    const overlap = Math.max(0, (r1 + r2 - distance) / 2);
 
     const normalX = dx / distance;
     const normalY = dy / distance;

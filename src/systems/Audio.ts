@@ -23,21 +23,23 @@ export class AudioEngine {
   }
 
   public playShoot(): Promise<AudioBuffer | null> {
-    if (!this.context || !this.masterGain) return Promise.resolve(null);
+    const context = this.context;
+    const masterGain = this.masterGain;
+    if (!context || !masterGain) return Promise.resolve(null);
 
     return new Promise((resolve) => {
-      const bufferSize = this.context.sampleRate * 0.1; // 100ms
-      const buffer = this.context.createBuffer(2, bufferSize, this.context.sampleRate);
+      const bufferSize = context.sampleRate * 0.1; // 100ms
+      const buffer = context.createBuffer(2, bufferSize, context.sampleRate);
       const channels = buffer.getChannelData(0);
 
       // Simple noise burst
       for (let i = 0; i < bufferSize; i++) {
-        channels[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.context.sampleRate * 0.05));
+        channels[i] = (Math.random() * 2 - 1) * Math.exp(-i / (context.sampleRate * 0.05));
       }
 
-      const source = this.context.createBufferSource();
+      const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(this.masterGain);
+      source.connect(masterGain);
 
       source.start();
       resolve(null);
@@ -45,29 +47,31 @@ export class AudioEngine {
   }
 
   public playExplosion(): Promise<AudioBuffer | null> {
-    if (!this.context || !this.masterGain) return Promise.resolve(null);
+    const context = this.context;
+    const masterGain = this.masterGain;
+    if (!context || !masterGain) return Promise.resolve(null);
 
     return new Promise((resolve) => {
-      const bufferSize = this.context.sampleRate * 0.3; // 300ms
-      const buffer = this.context.createBuffer(1, bufferSize, this.context.sampleRate);
+      const bufferSize = context.sampleRate * 0.3; // 300ms
+      const buffer = context.createBuffer(1, bufferSize, context.sampleRate);
       const channel = buffer.getChannelData(0);
 
       // Noise with exponential decay
       for (let i = 0; i < bufferSize; i++) {
-        const decay = Math.exp(-i / (this.context.sampleRate * 0.08));
+        const decay = Math.exp(-i / (context.sampleRate * 0.08));
         channel[i] = (Math.random() * 2 - 1) * decay;
       }
 
-      const source = this.context.createBufferSource();
+      const source = context.createBufferSource();
       source.buffer = buffer;
       
       // Lowpass filter for explosion sound
-      const filter = this.context.createBiquadFilter();
+      const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 800;
 
       source.connect(filter);
-      filter.connect(this.masterGain);
+      filter.connect(masterGain);
 
       source.start();
       resolve(null);
@@ -75,75 +79,81 @@ export class AudioEngine {
   }
 
   public playShieldCharge(): Promise<void> {
-    if (!this.context || !this.masterGain) return Promise.resolve();
+    const context = this.context;
+    const masterGain = this.masterGain;
+    if (!context || !masterGain) return Promise.resolve();
 
     return new Promise((resolve) => {
-      const oscillator = this.context.createOscillator();
-      const gain = this.context.createGain();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
 
       oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(200, this.context.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(800, this.context.currentTime + 0.3);
+      oscillator.frequency.setValueAtTime(200, context.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(800, context.currentTime + 0.3);
 
-      gain.gain.setValueAtTime(0.1, this.context.currentTime);
-      gain.gain.linearRampToValueAtTime(0, this.context.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, context.currentTime);
+      gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.3);
 
       oscillator.connect(gain);
-      gain.connect(this.masterGain!);
+      gain.connect(masterGain);
 
       oscillator.start();
-      oscillator.stop(this.context.currentTime + 0.3);
+      oscillator.stop(context.currentTime + 0.3);
 
       resolve();
     });
   }
 
   public playCollect(): Promise<void> {
-    if (!this.context || !this.masterGain) return Promise.resolve();
+    const context = this.context;
+    const masterGain = this.masterGain;
+    if (!context || !masterGain) return Promise.resolve();
 
     return new Promise((resolve) => {
-      const oscillator = this.context.createOscillator();
-      const gain = this.context.createGain();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
 
       oscillator.type = 'triangle';
-      oscillator.frequency.setValueAtTime(800, this.context.currentTime);
-      oscillator.frequency.linearRampToValueAtTime(1200, this.context.currentTime + 0.05);
+      oscillator.frequency.setValueAtTime(800, context.currentTime);
+      oscillator.frequency.linearRampToValueAtTime(1200, context.currentTime + 0.05);
 
-      gain.gain.setValueAtTime(0.1, this.context.currentTime);
-      gain.gain.linearRampToValueAtTime(0, this.context.currentTime + 0.05);
+      gain.gain.setValueAtTime(0.1, context.currentTime);
+      gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.05);
 
       oscillator.connect(gain);
-      gain.connect(this.masterGain!);
+      gain.connect(masterGain);
 
       oscillator.start();
-      oscillator.stop(this.context.currentTime + 0.05);
+      oscillator.stop(context.currentTime + 0.05);
 
       resolve();
     });
   }
 
   public playImpact(): Promise<void> {
-    if (!this.context || !this.masterGain) return Promise.resolve();
+    const context = this.context;
+    const masterGain = this.masterGain;
+    if (!context || !masterGain) return Promise.resolve();
 
     return new Promise((resolve) => {
-      const bufferSize = this.context.sampleRate * 0.1;
-      const buffer = this.context.createBuffer(1, bufferSize, this.context.sampleRate);
+      const bufferSize = context.sampleRate * 0.1;
+      const buffer = context.createBuffer(1, bufferSize, context.sampleRate);
       const channel = buffer.getChannelData(0);
 
       for (let i = 0; i < bufferSize; i++) {
-        channel[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.context.sampleRate * 0.03));
+        channel[i] = (Math.random() * 2 - 1) * Math.exp(-i / (context.sampleRate * 0.03));
       }
 
-      const source = this.context.createBufferSource();
+      const source = context.createBufferSource();
       source.buffer = buffer;
 
       // Highpass filter for impact sound
-      const filter = this.context.createBiquadFilter();
+      const filter = context.createBiquadFilter();
       filter.type = 'highpass';
       filter.frequency.value = 2000;
 
       source.connect(filter);
-      filter.connect(this.masterGain!);
+      filter.connect(masterGain);
 
       source.start();
       resolve();
@@ -165,6 +175,7 @@ export class AudioEngine {
     gain.connect(this.masterGain!);
 
     oscillator.start();
+    oscillator.stop(this.context.currentTime + 0.15);
 
     return Promise.resolve();
   }
@@ -176,13 +187,13 @@ export class AudioEngine {
   }
 
   public pause(): void {
-    if (this.context && !this.context.suspended) {
+    if (this.context && this.context.state === 'running') {
       this.context.suspend();
     }
   }
 
   public resume(): void {
-    if (this.context && this.context.suspended) {
+    if (this.context && this.context.state === 'suspended') {
       this.context.resume();
     }
   }

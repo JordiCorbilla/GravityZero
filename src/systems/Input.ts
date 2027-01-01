@@ -1,165 +1,93 @@
+/** Keyboard and pointer input, expressed in CSS viewport pixels. */
 export class InputManager {
-  private keys: Map<string, boolean> = new Map();
-  private mouse: { x: number; y: number; down: boolean } = { x: 0, y: 0, down: false };
-  
+  private keys = new Set<string>();
+  private mouse = { x: 0, y: 0, down: false, moved: false };
+  private touch = { x: 0, y: 0 };
+  private initialized = false;
+
   constructor(private onKey?: (key: string, pressed: boolean) => void) {}
-  
+
   public init(): void {
+    if (this.initialized) return;
+    this.initialized = true;
     window.addEventListener('keydown', (e) => {
-      this.keys.set(e.code, true);
-      if (this.onKey) {
-        this.onKey(e.key.toLowerCase(), true);
-      }
+      this.keys.add(e.code.toLowerCase());
+      this.keys.add(e.key.toLowerCase());
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      this.onKey?.(e.key.toLowerCase(), true);
     });
-    
     window.addEventListener('keyup', (e) => {
-      this.keys.set(e.code, false);
-      if (this.onKey) {
-        this.onKey(e.key.toLowerCase(), false);
-      }
+      this.keys.delete(e.code.toLowerCase());
+      this.keys.delete(e.key.toLowerCase());
+      this.onKey?.(e.key.toLowerCase(), false);
     });
-    
-    window.addEventListener('mousemove', (e) => {
-      this.mouse.x = e.clientX;
-      this.mouse.y = e.clientY;
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      this.mouse = { ...this.mouse, x: e.clientX, y: e.clientY, moved: true };
     });
-    
-    window.addEventListener('mousedown', () => {
-      this.mouse.down = true;
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      this.mouse = { x: e.clientX, y: e.clientY, down: e.button === 0, moved: true };
     });
-    
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('pointerup', () => { this.mouse.down = false; });
+    window.addEventListener('blur', () => {
+      this.keys.clear();
       this.mouse.down = false;
+      this.touch = { x: 0, y: 0 };
     });
-    
-    // Touch support
-    let touchStartX = 0;
-    let touchStartY = 0;
-    
-    const handleTouch = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        const touch = e.touches[0];
-        this.mouse.x = touch.clientX;
-        this.mouse.y = touch.clientY;
-      }
-      
-      for (const touch of e.changedTouches) {
-        if (touch.identifier !== touchStartX && touch.identifier !== touchStartY) {
-          if (e.type === 'touchend') {
-            this.mouse.down = false;
-          }
-        } else {
-          const x = touch.clientX;
-          const y = touch.clientY;
-          
-          if (e.type === 'touchstart' || e.type === 'touchmove') {
-            this.mouse.x = x;
-            this.mouse.y = y;
-            this.mouse.down = true;
-            
-            // Map to game world coordinates
-            if (this.onKey) {
-              const dx = x - touchStartX;
-              const dy = y - touchStartY;
-              
-              this.onKey('left', Math.abs(dx) > Math.abs(dy));
-              this.onKey('up', dy < 0);
-              this.onKey('right', Math.abs(dx) > Math.abs(dy) && dx > 0);
-              this.onKey('down', dy > 0);
-            }
-          }
-        }
-      }
-      
-      touchStartX = x;
-      touchStartY = y;
-    };
-    
-    window.addEventListener('touchstart', handleTouch);
-    window.addEventListener('touchmove', handleTouch);
-    window.addEventListener('touchend', (e: TouchEvent) => {
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === touchStartX || touch.identifier === touchStartY) {
-          this.mouse.down = false;
-          touchStartX = 0;
-          touchStartY = 0;
-        }
-      }
-    });
-    
-    // Virtual joystick area setup for mobile
-    const joypadArea = document.createElement('div');
-    joypadArea.id = 'virtual-joypad';
-    joypadArea.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      width: 150px;
-      height: 150px;
-      background: rgba(30, 40, 50, 0.5);
-      border-radius: 50%;
-      border: 2px solid rgba(100, 120, 140, 0.5);
-      touch-action: none;
-    `;
-    
+
+    // Only show the existing virtual joystick on touch devices.
+    if (navigator.maxTouchPoints > 0) this.initJoystick();
+  }
+
+  private initJoystick(): void {
+    const pad = document.createElement('div');
+    pad.id = 'virtual-joypad';
+    pad.style.cssText = 'position:fixed;bottom:20px;left:20px;width:120px;height:120px;background:rgba(30,40,50,.5);border:2px solid #64788c;border-radius:50%;touch-action:none;z-index:2;';
     const stick = document.createElement('div');
-    stick.id = 'joystick-stick';
-    stick.style.cssText = `
-      position: absolute;
-      width: 60px;
-      height: 60px;
-      background: rgba(100, 150, 200, 0.6);
-      border-radius: 50%;
-      top: 45px;
-      left: 45px;
-    `;
-    
-    joypadArea.appendChild(stick);
-    document.body.appendChild(joypadArea);
-    
-    let stickX = 0;
-    let stickY = 0;
-    
-    const updateStick = (e: PointerEvent | TouchEvent) => {
-      if ('clientX' in e && 'clientY' in e) {
-        const touch = 'touches' in e ? e.touches[0] : { clientX: (e as PointerEvent).clientX, clientY: (e as PointerEvent).clientY };
-        stickX = touch.clientX - 75; // Joypad center at 45 + 30 radius
-        stickY = touch.clientY - 75;
-      }
-      
-      stick.style.transform = `translate(${stickX}px, ${stickY}px)`;
+    stick.style.cssText = 'position:absolute;width:44px;height:44px;left:36px;top:36px;background:rgba(100,150,200,.6);border-radius:50%;pointer-events:none;';
+    pad.append(stick);
+    document.body.append(pad);
+
+    let activePointer: number | null = null;
+    const update = (e: PointerEvent) => {
+      if (e.pointerId !== activePointer) return;
+      const rect = pad.getBoundingClientRect();
+      const dx = e.clientX - rect.left - rect.width / 2;
+      const dy = e.clientY - rect.top - rect.height / 2;
+      const radius = 38;
+      const scale = Math.max(radius, Math.hypot(dx, dy));
+      this.touch = { x: dx / scale, y: dy / scale };
+      stick.style.transform = 'translate(' + this.touch.x * radius + 'px,' + this.touch.y * radius + 'px)';
     };
-    
-    const handleJoystickTouch = (e: TouchEvent | PointerEvent) => {
-      e.preventDefault();
-      if ('touches' in e && e.touches.length > 0) {
-        updateStick(e);
-      } else if ('clientX' in e) {
-        updateStick(e);
-      }
+    const reset = (e: PointerEvent) => {
+      if (e.pointerId !== activePointer) return;
+      activePointer = null;
+      this.touch = { x: 0, y: 0 };
+      stick.style.transform = '';
     };
-    
-    joypadArea.addEventListener('touchstart', handleJoystickTouch);
-    joypadArea.addEventListener('pointerenter', handleJoystickTouch);
-    joypadArea.addEventListener('touchmove', (e: TouchEvent) => {
-      e.preventDefault();
-      updateStick(e);
+    pad.addEventListener('pointerdown', (e) => {
+      if (activePointer !== null) return;
+      activePointer = e.pointerId;
+      pad.setPointerCapture(e.pointerId);
+      update(e);
     });
+    pad.addEventListener('pointermove', update);
+    pad.addEventListener('pointerup', reset);
+    pad.addEventListener('pointercancel', reset);
+    pad.addEventListener('lostpointercapture', reset);
+    window.addEventListener('blur', () => { activePointer = null; stick.style.transform = ''; });
   }
-  
-  public isDown(key: string): boolean {
-    return this.keys.has(key.toLowerCase()) ? this.keys.get(key.toLowerCase()) || false : false;
-  }
-  
-  public getMouseX(): number {
-    return this.mouse.x;
-  }
-  
-  public getMouseY(): number {
-    return this.mouse.y;
-  }
-  
-  public isMouseDown(): boolean {
-    return this.mouse.down;
+
+  public isDown(key: string): boolean { return this.keys.has(key.toLowerCase()); }
+  public getMouseX(): number { return this.mouse.x; }
+  public getMouseY(): number { return this.mouse.y; }
+  public isMouseDown(): boolean { return this.mouse.down; }
+  public hasMousePosition(): boolean { return this.mouse.moved; }
+  public getMovement(): { x: number; y: number } {
+    const x = Number(this.isDown('KeyD') || this.isDown('ArrowRight')) - Number(this.isDown('KeyA') || this.isDown('ArrowLeft')) + this.touch.x;
+    const y = Number(this.isDown('KeyS') || this.isDown('ArrowDown')) - Number(this.isDown('KeyW') || this.isDown('ArrowUp')) + this.touch.y;
+    const length = Math.max(1, Math.hypot(x, y));
+    return { x: x / length, y: y / length };
   }
 }

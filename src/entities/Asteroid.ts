@@ -1,7 +1,7 @@
-import { Vector2Math } from '../math/Vector2';
-import { Entity } from './Player';
+import type { Vector2 } from '../math/Vector2';
+import { Entity } from './Entity';
 
-export class Asteroid extends Entity implements Vector2 {
+export class Asteroid extends Entity {
   public size: number;
   public resourceValue: number;
   public mineralType: MineralType;
@@ -18,7 +18,7 @@ export class Asteroid extends Entity implements Vector2 {
     this.mineralType = type ?? 'iron';
     
     const angle = Math.random() * Math.PI * 2;
-    const dist = Math.sqrt(Math.random() * 300) * 10; // Random rotation offset
+    const dist = 0.18; // Small irregularity without scrambling the polygon
     
     // Generate irregular asteroid shape
     this.shapePoints = [];

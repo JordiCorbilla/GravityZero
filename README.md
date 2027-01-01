@@ -1,1 +1,32 @@
 # GravityZero
+
+A browser-based 2D space exploration prototype written in TypeScript, rendered using HTML Canvas 2D and built with Vite.
+
+## Getting started
+
+Install the locked dependencies from the repository directory and start the development server:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Do not double-click the source `index.html`: the browser needs the Vite server to resolve and transform TypeScript modules.
+
+### Controls
+
+- **WASD / arrow keys:** fly the ship.
+- **Mouse:** aim / rotate the ship.
+- **Touch:** on touch-enabled devices, use the on-screen joystick to move.
+
+The initial rendering repair connects the player, camera, starfield, planets, asteroids, enemy ship visuals and HUD. Combat, mining, survival mechanics and gravity/orbital simulation are not yet integrated into the live game loop.
+
+## Verification and production build
+
+```bash
+npm test
+npm run build
+npm run preview
+```
+
+The production build performs strict TypeScript checking before generating the static site in `dist/`. Serve that directory with a web server; the compiled assets use relative URLs so the site can also be deployed under a subdirectory. GitHub Pages deployment is not configured by this repository.
