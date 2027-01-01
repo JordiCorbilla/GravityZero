@@ -2,6 +2,11 @@
 
 A browser-based 2D space exploration prototype written in TypeScript, rendered using HTML Canvas 2D and built with Vite.
 
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/9e331996-8483-42a3-88b7-b942bc9d5904" />
+
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/a55187f2-79a5-43a2-a0c9-db2d13193118" />
+
+
 ## Getting started
 
 Install the locked dependencies from the repository directory and start the development server:
