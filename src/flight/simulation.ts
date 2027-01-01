@@ -1,4 +1,5 @@
 import { World, Shot } from './model';
+import { setMessage } from './economy';
 
 const SHOT_SPEED = 400;
 const SHOT_LIFE = 2.0;
@@ -94,6 +95,8 @@ function updatePlayer(w: World, keys: Set<string>, dt: number): void {
   w.angle += w.omega * dt;
   w.omega *= 0.9;
 
+  const prevFuel = w.fuel;
+
   // Thrust
   let thrusting = false;
   if (keys.has('KeyW')) {
@@ -121,6 +124,19 @@ function updatePlayer(w: World, keys: Set<string>, dt: number): void {
     w.vy -= Math.sin(w.angle) * force * dt;
     w.fuel = Math.max(0, w.fuel - 0.3 * dt);
     thrusting = true;
+  }
+
+  if (prevFuel > 20 && w.fuel <= 20 && w.fuel > 0) {
+    setMessage(w, 'Low fuel warning — refuel at the station soon');
+  }
+  if (w.fuel <= 0) {
+    w.phase = 'lost';
+    setMessage(w, 'Fuel exhausted — adrift in deep space. Game over.');
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 50 + Math.random() * 100;
+      w.particles.push({ x: w.x, y: w.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.5 + Math.random() * 0.5, color: '#ff4400' });
+    }
   }
 
   // Assist damping
@@ -199,6 +215,7 @@ function updatePlayer(w: World, keys: Set<string>, dt: number): void {
     const d = dist(w.x, w.y, body.x, body.y);
     if (d < body.r + 10) {
       damage(w, 20);
+      w.crashes++;
       // Bounce away
       const nx = (w.x - body.x) / d;
       const ny = (w.y - body.y) / d;
@@ -226,6 +243,7 @@ function updatePlayer(w: World, keys: Set<string>, dt: number): void {
   for (let i = w.loot.length - 1; i >= 0; i--) {
     const d = dist(w.x, w.y, w.loot[i].x, w.loot[i].y);
     if (d < 30) {
+      w.pickups++;
       const ores = ['iron', 'titanium', 'crystal', 'fuel'];
       const ore = ores[Math.floor(Math.random() * ores.length)];
       w.cargo[ore] = (w.cargo[ore] || 0) + 1;

@@ -50,6 +50,7 @@ export interface World {
   angle: number; omega: number;
   hull: number; shield: number; fuel: number; energy: number;
   credits: number; level: number; kills: number; mined: number; zoom: number;
+  crashes: number; pickups: number;
   assist: boolean; docked: boolean; contract: boolean;
   cargo: Record<string, number>;
   phase: 'play' | 'lost' | 'won';
@@ -309,6 +310,7 @@ export function createWorld(seed: number): World {
     angle: 0, omega: 0,
     hull: 100, shield: 50, fuel: 100, energy: 100,
     credits: 0, level: 1, kills: 0, mined: 0, zoom: 1,
+    crashes: 0, pickups: 0,
     assist: true, docked: false, contract: false,
     cargo: { iron: 0, titanium: 0, crystal: 0, fuel: 0, rare: 0 },
     phase: 'play',
@@ -437,6 +439,8 @@ export function decode(text: string): World {
     kills: w.kills as number,
     mined: w.mined as number,
     zoom: w.zoom as number,
+    crashes: typeof w.crashes === 'number' ? (w.crashes as number) : 0,
+    pickups: typeof w.pickups === 'number' ? (w.pickups as number) : 0,
     assist: w.assist as boolean,
     docked: w.docked as boolean,
     contract: w.contract as boolean,

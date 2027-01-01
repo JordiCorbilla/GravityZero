@@ -31,7 +31,7 @@ function totalCargo(w: World): number {
   return sum;
 }
 
-function setMessage(w: World, msg: string): void {
+export function setMessage(w: World, msg: string): void {
   w.message = msg;
   w.messageTime = w.time;
 }
@@ -66,6 +66,14 @@ function findNearestWreck(w: World): number {
 
 function nearStation(w: World): boolean {
   return dist(w.x, w.y, w.station.x, w.station.y) <= STATION_RANGE;
+}
+
+const DIRECTIONS = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
+
+function bearing(w: World, tx: number, ty: number): string {
+  const ang = Math.atan2(ty - w.y, tx - w.x);
+  const idx = Math.round(ang / (Math.PI / 4));
+  return DIRECTIONS[((idx % 8) + 8) % 8];
 }
 
 export function interact(w: World): void {
@@ -165,13 +173,6 @@ export function interact(w: World): void {
 
 export function trade(w: World, action: string): void {
   if (w.phase !== 'play') return;
-
-  // Refuel rescue: if stranded (no fuel, not docked), give emergency fuel
-  if (action === 'rescue' || (w.fuel <= 0 && !w.docked && w.credits < FUEL_PRICE_PER_UNIT * 10)) {
-    w.fuel = Math.min(100, w.fuel + 30);
-    setMessage(w, 'Emergency refuel: +30 fuel');
-    return;
-  }
 
   if (!w.docked) {
     setMessage(w, 'Must be docked to trade');
@@ -323,7 +324,16 @@ export function objective(w: World): string {
   const upgradeOk = w.level >= w.mission.upgradeLevel;
 
   if (!mineOk) {
-    return `Mine ${w.mission.mineTarget - w.mined} more ore (${w.mined}/${w.mission.mineTarget})`;
+    const remaining = w.mission.mineTarget - w.mined;
+    if (totalCargo(w) >= CARGO_CAPACITY) {
+      return `Cargo hold full (${totalCargo(w)}/${CARGO_CAPACITY}) — dock and sell your ore`;
+    }
+    const rock = findNearestRock(w);
+    if (rock) {
+      const d = Math.round(dist(w.x, w.y, rock.x, rock.y));
+      return `Mine ${remaining} more ore (${w.mined}/${w.mission.mineTarget}) — nearest ${rock.ore} rock ${d}m ${bearing(w, rock.x, rock.y)}`;
+    }
+    return `Mine ${remaining} more ore (${w.mined}/${w.mission.mineTarget})`;
   }
 
   if (!killOk) {
